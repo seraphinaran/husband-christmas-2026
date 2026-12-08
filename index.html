@@ -44,7 +44,7 @@
   .greeting{position:fixed;left:50%;top:calc(70px + (100% - 97px)*.881);transform:translate(-50%,-24%);width:max-content;max-width:94vw;text-align:center;pointer-events:none}
   .greeting h1{margin:0;color:#fff0f7;font:italic 400 clamp(25px,6.15vh,53px)/1 "Edwardian Script ITC","Monotype Corsiva","Baskerville","Times New Roman",serif;text-shadow:0 0 10px #ff9ecb,0 0 23px #ff85bfa0;opacity:0}
   .greeting p{margin:5px 0 0;padding-left:.22em;color:#fff5fa;font-size:clamp(9px,1.5vh,14px);letter-spacing:.22em;text-shadow:0 0 12px #ffb0d4;opacity:0}
-  .greeting .dedication{margin:11px 0 0;padding-left:.08em;color:#ffe8f2;font:italic 400 clamp(15px,3.8vw,25px)/1.2 "Edwardian Script ITC","Monotype Corsiva","Baskerville","Times New Roman","Noto Serif SC","Songti SC",serif;letter-spacing:.07em;text-shadow:0 0 10px #ff9ecb,0 0 22px #ff85bf99;opacity:0;white-space:nowrap}
+  .dedication{position:fixed;z-index:2;transform:translateY(-50%);padding:8px 10px;color:#ffe8f2;font:italic 400 clamp(11px,2.3vw,23px)/1.3 "Edwardian Script ITC","Monotype Corsiva","Baskerville","Times New Roman","Noto Serif SC","Songti SC",serif;letter-spacing:.04em;text-align:center;text-shadow:0 0 10px #ff9ecb,0 0 22px #ff85bf99;opacity:0;overflow-wrap:anywhere;pointer-events:none}
   .controls{position:fixed;right:18px;bottom:44px;display:flex;gap:6px;opacity:.56;transition:opacity .2s}
   .controls:hover,.controls:focus-within{opacity:1}
   button{display:grid;place-items:center;width:34px;height:34px;border:1px solid #ff9ecb3e;border-radius:7px;background:#150a10e0;color:#ffd6e8;cursor:pointer}
@@ -74,7 +74,8 @@
   <div class="status"><span>● christmas</span><span id="line-status">行 1</span><span>UTF-8 &nbsp;&nbsp; HTML &nbsp;&nbsp; ◇</span></div>
 </div>
 <canvas id="scene" aria-hidden="true"></canvas>
-<div class="greeting" id="greeting"><h1 lang="en">Merry Christmas</h1><p>圣诞快乐</p><p class="dedication" lang="zh-CN">老公 <span lang="en">Marry Christmas</span></p></div>
+<div class="greeting" id="greeting"><h1 lang="en">Merry Christmas</h1><p>圣诞快乐</p></div>
+<div class="dedication" id="dedication" lang="zh-CN">老公 <span lang="en">Marry Christmas</span></div>
 <div class="controls">
   <button id="pause" aria-label="暂停动画" title="暂停动画"></button>
   <button id="replay" aria-label="重新播放" title="重新播放"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 8a6.5 6.5 0 1 1 .5 6M4 3v5h5"/></svg></button>
@@ -402,6 +403,7 @@ function resize() {
   // The camera has stopped when the greeting appears.
   greeting.style.top = (canvas.offsetTop + greetingY(GREETING_EN)) + "px";
   greeting.style.transform = "translate(-50%,0)";
+  positionDedication();
   resizeEditor();
 }
 
@@ -865,6 +867,26 @@ let renderedEnglish = -1, renderedChinese = -1;
 function greetingY(t) {
   const front = projectWorld({x:0,y:-.03,z:tierRadii[0] * 1.025},cameraFor(t));
   return front.y + 12 * unit;
+}
+
+function positionDedication() {
+  const treeY = TREE_HEIGHT * .46;
+  const edgeRadius = 1.2;
+  const camera = cameraFor(GREETING_ZH);
+  const center = projectWorld({x:0,y:treeY,z:0},camera);
+  const leftEdge = projectWorld({x:-edgeRadius,y:treeY,z:0},camera).x;
+  const rightEdge = projectWorld({x:edgeRadius,y:treeY,z:0},camera).x;
+  const gap = Math.max(9,width * .025);
+  const rightRoom = width - rightEdge - gap;
+  const leftRoom = leftEdge - gap;
+  const side = rightRoom >= leftRoom ? "right" : "left";
+  const room = Math.max(rightRoom,leftRoom);
+  const labelWidth = Math.max(72,Math.min(width * .32,room));
+  const edge = side === "right" ? rightEdge : leftEdge;
+  const desiredLeft = side === "right" ? edge + gap : edge - gap - labelWidth;
+  titleDedication.style.width = labelWidth + "px";
+  titleDedication.style.left = Math.max(8,Math.min(width - labelWidth - 8,desiredLeft)) + "px";
+  titleDedication.style.top = (canvas.offsetTop + center.y) + "px";
 }
 
 function paintScene() {
