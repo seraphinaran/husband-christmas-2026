@@ -41,9 +41,6 @@
   .status{grid-column:1/-1;background:#0c0a0c;border-top:1px solid var(--line);padding:0 12px;gap:12px;color:#d9bccb;font:11px var(--mono)}
   .status > span:last-child{margin-left:auto}
   #scene{position:fixed;inset:70px 0 27px;width:100%;height:calc(100% - 97px);pointer-events:none}
-  .greeting{position:fixed;left:50%;top:calc(70px + (100% - 97px)*.881);transform:translate(-50%,-24%);width:max-content;max-width:94vw;text-align:center;pointer-events:none}
-  .greeting h1{margin:0;color:#fff0f7;font:italic 400 clamp(25px,6.15vh,53px)/1 "Edwardian Script ITC","Monotype Corsiva","Baskerville","Times New Roman",serif;text-shadow:0 0 10px #ff9ecb,0 0 23px #ff85bfa0;opacity:0}
-  .greeting p{margin:5px 0 0;padding-left:.22em;color:#fff5fa;font-size:clamp(9px,1.5vh,14px);letter-spacing:.22em;text-shadow:0 0 12px #ffb0d4;opacity:0}
   .dedication{position:fixed;z-index:2;transform:translateY(-50%);padding:8px 10px;color:#ffe8f2;font:italic 400 clamp(11px,2.3vw,23px)/1.3 "Edwardian Script ITC","Monotype Corsiva","Baskerville","Times New Roman","Noto Serif SC","Songti SC",serif;letter-spacing:.04em;text-align:center;text-shadow:0 0 10px #ff9ecb,0 0 22px #ff85bf99;opacity:0;overflow-wrap:anywhere;pointer-events:none}
   .controls{position:fixed;right:18px;bottom:44px;display:flex;gap:6px;opacity:.56;transition:opacity .2s}
   .controls:hover,.controls:focus-within{opacity:1}
@@ -51,8 +48,8 @@
   button:hover,button:focus-visible{background:#4a1a30;border-color:#ffb8d9}button:focus-visible{outline:2px solid #ffb6d5;outline-offset:2px}
   button svg{width:15px;height:15px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   button[hidden]{display:none}
-  @media(max-width:600px){.editor{grid-template-columns:32px 1fr}.menus{display:none}.project{font-size:11px}.num{width:29px;padding-right:8px}.code{font-size:10px;opacity:.37}.minimap{width:37px;right:5px}.greeting h1{font-size:clamp(31px,10vw,45px)}.controls{right:10px;bottom:35px}button{width:31px;height:31px}}
-  @media(max-height:460px){.greeting h1{font-size:24px}.greeting p{margin-top:2px;font-size:9px}.terminal{height:41px}.controls{bottom:33px}}
+  @media(max-width:600px){.editor{grid-template-columns:32px 1fr}.menus{display:none}.project{font-size:11px}.num{width:29px;padding-right:8px}.code{font-size:10px;opacity:.37}.minimap{width:37px;right:5px}.controls{right:10px;bottom:35px}button{width:31px;height:31px}}
+  @media(max-height:460px){.terminal{height:41px}.controls{bottom:33px}}
 </style>
 </head>
 <body>
@@ -74,7 +71,6 @@
   <div class="status"><span>● christmas</span><span id="line-status">行 1</span><span>UTF-8 &nbsp;&nbsp; HTML &nbsp;&nbsp; ◇</span></div>
 </div>
 <canvas id="scene" aria-hidden="true"></canvas>
-<div class="greeting" id="greeting"><h1 lang="en">Merry Christmas</h1><p>圣诞快乐</p></div>
 <div class="dedication" id="dedication" lang="zh-CN">老公 <span lang="en">Marry Christmas</span></div>
 <div class="controls">
   <button id="pause" aria-label="暂停动画" title="暂停动画"></button>
@@ -85,7 +81,6 @@
 "use strict";
 const canvas = document.querySelector("#scene");
 const ctx = canvas.getContext("2d");
-const greeting = document.querySelector("#greeting");
 const pauseButton = document.querySelector("#pause");
 const fullscreenButton = document.querySelector("#fullscreen");
 const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -221,14 +216,11 @@ function updateEditor(t) {
 const TREE_COMPLETE = 9.8;
 const ASCENT_START = 1.08;
 const STAR_FLASH = 10.0;
-const GREETING_EN = 11.05;
-const GREETING_ZH = 11.55;
+const DEDICATION_SHOW = 11.55;
 const TREE_HEIGHT = 3.4;
 const LEVELS = 8;
 const mix = (from, to, amount) => from + (to - from) * amount;
-const titleEnglish = greeting.querySelector("h1");
-const titleChinese = greeting.querySelector("p");
-const titleDedication = greeting.querySelector(".dedication");
+const titleDedication = document.querySelector("#dedication");
 const palette = {
   deep: "#ff6fae", blue: "#ff9dca", ice: "#ffc0da",
   pale: "#ffdcea", white: "#fff4f9",
@@ -400,9 +392,6 @@ function resize() {
   vignette.addColorStop(0,"#00000033");
   vignette.addColorStop(.54,"#00000020");
   vignette.addColorStop(1,"#00000066");
-  // The camera has stopped when the greeting appears.
-  greeting.style.top = (canvas.offsetTop + greetingY(GREETING_EN)) + "px";
-  greeting.style.transform = "translate(-50%,0)";
   positionDedication();
   resizeEditor();
 }
@@ -862,7 +851,7 @@ let paused = reducedMotion.matches;
 let time = paused ? 12.5 : 0;
 let previous = null;
 let frameId = 0;
-let renderedEnglish = -1, renderedChinese = -1;
+let renderedDedication = -1;
 
 function greetingY(t) {
   const front = projectWorld({x:0,y:-.03,z:tierRadii[0] * 1.025},cameraFor(t));
@@ -872,18 +861,13 @@ function greetingY(t) {
 function positionDedication() {
   const treeY = TREE_HEIGHT * .46;
   const edgeRadius = 1.2;
-  const camera = cameraFor(GREETING_ZH);
+  const camera = cameraFor(DEDICATION_SHOW);
   const center = projectWorld({x:0,y:treeY,z:0},camera);
-  const leftEdge = projectWorld({x:-edgeRadius,y:treeY,z:0},camera).x;
   const rightEdge = projectWorld({x:edgeRadius,y:treeY,z:0},camera).x;
   const gap = Math.max(9,width * .025);
   const rightRoom = width - rightEdge - gap;
-  const leftRoom = leftEdge - gap;
-  const side = rightRoom >= leftRoom ? "right" : "left";
-  const room = Math.max(rightRoom,leftRoom);
-  const labelWidth = Math.max(72,Math.min(width * .32,room));
-  const edge = side === "right" ? rightEdge : leftEdge;
-  const desiredLeft = side === "right" ? edge + gap : edge - gap - labelWidth;
+  const labelWidth = Math.max(54,Math.min(width * .32,rightRoom));
+  const desiredLeft = rightEdge + gap;
   titleDedication.style.width = labelWidth + "px";
   titleDedication.style.left = Math.max(8,Math.min(width - labelWidth - 8,desiredLeft)) + "px";
   titleDedication.style.top = (canvas.offsetTop + center.y) + "px";
@@ -901,17 +885,10 @@ function paintScene() {
   drawTree(time);
   drawFinale(time);
   ctx.globalAlpha = 1;
-  const english = smooth((time - GREETING_EN) / .58);
-  const chinese = smooth((time - GREETING_ZH) / .38);
-  if (english !== renderedEnglish) {
-    titleEnglish.style.opacity = english;
-    titleEnglish.style.filter = english === 0 || english === 1 ? "none" : "blur(" + (1 - english) * 2.4 + "px)";
-    renderedEnglish = english;
-  }
-  if (chinese !== renderedChinese) {
-    titleChinese.style.opacity = chinese;
-    titleDedication.style.opacity = chinese;
-    renderedChinese = chinese;
+  const dedication = smooth((time - DEDICATION_SHOW) / .38);
+  if (dedication !== renderedDedication) {
+    titleDedication.style.opacity = dedication;
+    renderedDedication = dedication;
   }
   updateEditor(time);
 }
